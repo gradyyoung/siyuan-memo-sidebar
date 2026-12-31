@@ -180,6 +180,8 @@ const fire=(index,type,detail=1)=>cards()[index].firstChild.dispatchEvent(new wi
     plugin.onunload();
     assert.ok(!document.documentElement.classList.contains("memo-sidebar-modifier"));
     for(frontend of ["mobile","browser-mobile"]){
+        html='<div data-node-id="b">'+mark("First")+" and "+mark("Second")+"</div>";
+        area.innerHTML=html;
         const mobile=new mod.exports();
         mobile.onload();
         const side=document.createElement("div");
@@ -192,6 +194,27 @@ const fire=(index,type,detail=1)=>cards()[index].firstChild.dispatchEvent(new wi
         mobile.dock.init.call({element:side.querySelector("main")});
         await tick();
         assert.ok(side.querySelector(".memo-mobile"));
+        let height=150;
+        Object.defineProperty(mobile.list,"clientHeight",{get:()=>height});
+        mobile.list.getBoundingClientRect=()=>rect(0,height);
+        area.querySelectorAll("span").forEach((span,i)=>{
+            span.getBoundingClientRect=()=>rect((i ? 250 : 20)-offset,18);
+        });
+        cards().forEach((card,i)=>card.getBoundingClientRect=()=>rect(6+i*160-mobile.list.scrollTop,90));
+        await scrollPage(110);
+        assert.equal(mobile.list.querySelector(".is-current"),cards()[1],frontend);
+        assert.equal(mobile.list.scrollTop,160);
+        mobile.selectCard(cards()[1]);
+        height=0;
+        await scrollPage(0);
+        height=150;
+        mobile.dock.update();
+        await new Promise(resolve=>setTimeout(resolve,100));
+        assert.equal(mobile.list.querySelectorAll(".is-visible").length,2);
+        assert.equal(mobile.list.querySelector(".is-current"),cards()[0]);
+        assert.equal(mobile.list.scrollTop,0);
+        await scrollPage(500);
+        assert.equal(mobile.list.querySelector(".is-current"),null);
         opened=null;
         area.firstChild.getClientRects=()=>[];
         cards()[0].firstChild.click();

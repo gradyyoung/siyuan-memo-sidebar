@@ -15,7 +15,8 @@ Requires SiYuan 3.9.1 or later. Download **package.zip** from the [latest releas
 Select some text and add an inline memo in SiYuan. Block attribute memos are excluded.
 
 - Click a memo to highlight the passage. Expand folded content if needed.
-- On desktop, hold Command or Ctrl and click marked text to reveal its memo. The list follows document scrolling unless you are searching or editing.
+- On desktop, hold Command or Ctrl and click marked text to reveal its memo.
+- On desktop and mobile, the panel highlights visible memos and prioritizes the topmost one. Reopening the mobile panel follows your reading position. Searching or editing pauses tracking.
 - Double-click or press F2 to edit. Click outside the card or press Command/Ctrl + Enter to save. Escape cancels. A failed save keeps the draft open.
 - Right-click, press Delete on a focused card or choose Delete while editing. Confirm to remove the memo and keep the passage.
 - On mobile, open the right panel beside Outline. Tap to jump to the text or double-tap to edit. Reverse navigation is desktop only.

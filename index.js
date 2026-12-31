@@ -158,7 +158,11 @@ module.exports = class MemoSidebar extends Plugin {
             config: { position: "RightTop", size: {width: 320, height: 0},
                 icon: "iconInlineMemoDock", title: labels().memo },
             init() { plugin.mount(this.element); },
-            update() { plugin.refresh(); },
+            update() {
+                // The mobile panel may have been hidden while the editor scrolled.
+                if (plugin.mobile) plugin.queueFollow?.();
+                plugin.refresh();
+            },
             destroy() { if (plugin.host === this.element) plugin.detach(); }
         });
         this.schedule = event => {
@@ -254,7 +258,7 @@ module.exports = class MemoSidebar extends Plugin {
     followEditor(editor, area) {
         this.stopFollowing();
         const viewport = editor?.contentElement || area?.closest(".protyle-content");
-        if (!viewport || !area || this.mobile) return;
+        if (!viewport || !area) return;
         this.viewport = viewport;
         this.queueFollow = () => {
             if (this.followTimer || this.editing) return;
@@ -280,13 +284,19 @@ module.exports = class MemoSidebar extends Plugin {
         // Only inspect rendered text. Scrolling never requests the full document.
         this.pageItems ??= collect(this.observed);
         const visible = new Set();
+        let first, firstTop = Infinity;
         for (const item of this.pageItems) {
             const card = this.cards.get(item.id + "/" + item.index);
             if (!card || card.entry.quote !== item.quote) continue;
-            if (item.spans.some(span => {
+            for (const span of item.spans) {
                 const rect = span.getBoundingClientRect();
-                return rect.height > 0 && rect.bottom > bounds.top && rect.top < bounds.bottom;
-            })) visible.add(card);
+                if (!rect.height || rect.bottom <= bounds.top || rect.top >= bounds.bottom) continue;
+                visible.add(card);
+                if (rect.top < firstTop) {
+                    firstTop = rect.top;
+                    first = card;
+                }
+            }
         }
         for (const card of this.list.querySelectorAll(".is-visible")) {
             if (!visible.has(card)) card.classList.remove("is-visible");
@@ -296,7 +306,6 @@ module.exports = class MemoSidebar extends Plugin {
         if (this.preferred && (Date.now() < this.holdUntil || visible.has(this.preferred))) return;
         this.preferred = null;
         const current = this.list.querySelector(".is-current");
-        const first = visible.values().next().value;
         if (current !== first) {
             current?.classList.remove("is-current");
             first?.classList.add("is-current");
@@ -311,7 +320,8 @@ module.exports = class MemoSidebar extends Plugin {
     }
 
     selectCard(card) {
-        this.preferred = card;
+        // Mobile navigation closes the panel. Reopening must follow the viewport.
+        this.preferred = this.mobile ? null : card;
         this.holdUntil = Date.now() + 650;
         this.list.querySelector(".is-current")?.classList.remove("is-current");
         card.classList.add("is-current");
